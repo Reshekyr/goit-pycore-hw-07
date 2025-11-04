@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Callable, Tuple
-from address_book import AddressBook, Record
+from main import AddressBook, Record
 
 
 def input_error(func: Callable) -> Callable:

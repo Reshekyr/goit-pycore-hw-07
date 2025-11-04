@@ -109,11 +109,7 @@ class AddressBook(UserDict):
     # Повертає словник {Weekday: [names,...]} для привітань на наступному тижні
     def get_upcoming_birthdays(self) -> Dict[str, List[str]]:
         today = date.today()
-        # Визначаємо наступний понеділок як початок тижня привітань
-        days_ahead = (7 - today.weekday()) % 7  # 0=Mon
-        start_week = today + timedelta(days=days_ahead or 7)  # саме наступний тиждень
-        end_week = start_week + timedelta(days=6)
-
+        window_end = today + timedelta(days=6)
         result: Dict[str, List[str]] = {}
 
         def add_to(day: date, name: str):
@@ -123,24 +119,19 @@ class AddressBook(UserDict):
         for rec in self.data.values():
             if not rec.birthday:
                 continue
-            # Наступний ДН (у цьому чи наступному році)
             bday_this_year = rec.birthday.value.replace(year=today.year)
-            if bday_this_year < start_week:
-                bday_next = rec.birthday.value.replace(year=today.year + 1)
-            else:
-                bday_next = bday_this_year
-
-            if start_week <= bday_next <= end_week:
-                # Перенесення з вихідних на понеділок
-                if bday_next.weekday() >= 5:  # 5=Sat, 6=Sun
-                    add_to(start_week, rec.name.value)
-                else:
-                    add_to(bday_next, rec.name.value)
-
-        # Сортуємо за днями тижня у межах вікна
+            bday = bday_this_year if bday_this_year >= today else rec.birthday.value.replace(year=today.year + 1)
+            if today <= bday <= window_end:
+                congrats_day = bday
+                if bday.weekday() >= 5:  # Sat/Sun
+                    days_to_monday = 7 - bday.weekday()
+                    congrats_day = bday + timedelta(days=days_to_monday)
+                    if congrats_day > window_end:
+                        continue
+                add_to(congrats_day, rec.name.value)
         ordered: Dict[str, List[str]] = {}
         for i in range(7):
-            d = start_week + timedelta(days=i)
+            d = today + timedelta(days=i)
             wd = d.strftime("%A")
             if wd in result:
                 ordered[wd] = sorted(result[wd])
